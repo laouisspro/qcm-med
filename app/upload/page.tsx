@@ -28,6 +28,13 @@ export default function UploadPage() {
   return (
     <main className="min-h-screen bg-slate-100 p-8">
       <section className="max-w-3xl mx-auto bg-white rounded-3xl shadow-md p-8">
+        <a
+          href="/"
+          className="inline-block mb-6 text-sm text-slate-600 hover:text-slate-900"
+        >
+          ← Retour à l’accueil
+        </a>
+
         <h1 className="text-3xl font-bold text-slate-900 mb-4">
           Déposer un document
         </h1>

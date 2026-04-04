@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 export default function Home() {
   return (
     <main className="min-h-screen bg-slate-100">
@@ -15,12 +13,12 @@ export default function Home() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 mb-10">
-            <Link
-              href="/upload"
+            <a
+              href="/upload.html"
               className="bg-slate-900 text-white px-6 py-3 rounded-2xl font-medium hover:bg-slate-800 text-center"
             >
               Commencer
-            </Link>
+            </a>
 
             <button className="border border-slate-300 bg-white text-slate-900 px-6 py-3 rounded-2xl font-medium hover:bg-slate-50">
               Voir mes documents

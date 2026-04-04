@@ -20,9 +20,12 @@ export default function Home() {
               Commencer
             </a>
 
-            <button className="border border-slate-300 bg-white text-slate-900 px-6 py-3 rounded-2xl font-medium hover:bg-slate-50">
-              Voir mes documents
-            </button>
+            <a
+              href="/quiz.html"
+              className="border border-slate-300 bg-white text-slate-900 px-6 py-3 rounded-2xl font-medium hover:bg-slate-50 text-center"
+            >
+              Tester un QCM
+            </a>
           </div>
 
           <div className="grid md:grid-cols-3 gap-6">

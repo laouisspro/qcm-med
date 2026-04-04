@@ -2,12 +2,17 @@
 
 import { useState } from "react";
 
+type DocumentItem = {
+  id: number;
+  title: string;
+};
+
 export default function UploadPage() {
   const [title, setTitle] = useState("");
   const [fileName, setFileName] = useState("");
-  const [documents, setDocuments] = useState<string[]>([
-    "Cardiologie - insuffisance cardiaque.pdf",
-    "Physiologie rénale.txt",
+  const [documents, setDocuments] = useState<DocumentItem[]>([
+    { id: 1, title: "Cardiologie - insuffisance cardiaque.pdf" },
+    { id: 2, title: "Physiologie rénale.txt" },
   ]);
 
   function handleAddDocument() {
@@ -16,13 +21,22 @@ export default function UploadPage() {
       return;
     }
 
-    const newDocument = fileName
+    const newDocumentTitle = fileName
       ? `${title} (${fileName})`
       : `${title} (aucun fichier sélectionné)`;
+
+    const newDocument: DocumentItem = {
+      id: Date.now(),
+      title: newDocumentTitle,
+    };
 
     setDocuments([newDocument, ...documents]);
     setTitle("");
     setFileName("");
+  }
+
+  function handleDeleteDocument(id: number) {
+    setDocuments(documents.filter((doc) => doc.id !== id));
   }
 
   return (
@@ -82,12 +96,19 @@ export default function UploadPage() {
           </h2>
 
           <div className="space-y-3">
-            {documents.map((doc, index) => (
+            {documents.map((doc) => (
               <div
-                key={`${doc}-${index}`}
-                className="border border-slate-200 rounded-2xl px-4 py-4 bg-slate-50"
+                key={doc.id}
+                className="border border-slate-200 rounded-2xl px-4 py-4 bg-slate-50 flex items-center justify-between gap-4"
               >
-                {doc}
+                <span className="text-slate-800">{doc.title}</span>
+
+                <button
+                  onClick={() => handleDeleteDocument(doc.id)}
+                  className="shrink-0 border border-red-300 text-red-600 px-4 py-2 rounded-xl hover:bg-red-50"
+                >
+                  Supprimer
+                </button>
               </div>
             ))}
           </div>

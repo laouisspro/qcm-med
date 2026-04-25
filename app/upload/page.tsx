@@ -1,42 +1,118 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 
 type DocumentItem = {
-  id: number;
+  id: string;
   title: string;
+  file_path: string;
 };
 
 export default function UploadPage() {
   const [title, setTitle] = useState("");
-  const [fileName, setFileName] = useState("");
-  const [documents, setDocuments] = useState<DocumentItem[]>([
-    { id: 1, title: "Cardiologie - insuffisance cardiaque.pdf" },
-    { id: 2, title: "Physiologie rénale.txt" },
-  ]);
+  const [file, setFile] = useState<File | null>(null);
+  const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [loading, setLoading] = useState(false);
 
-  function handleAddDocument() {
+  async function loadDocuments() {
+    const { data, error } = await supabase
+      .from("documents")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    console.log("Résultat loadDocuments :", { data, error });
+
+    if (error) {
+      console.error("Erreur loadDocuments :", error.message);
+      return;
+    }
+
+    setDocuments(data || []);
+  }
+
+  useEffect(() => {
+    loadDocuments();
+  }, []);
+
+  async function handleAddDocument() {
     if (!title.trim()) {
       alert("Veuillez entrer un titre de document.");
       return;
     }
 
-    const newDocumentTitle = fileName
-      ? `${title} (${fileName})`
-      : `${title} (aucun fichier sélectionné)`;
+    if (!file) {
+      alert("Veuillez choisir un fichier.");
+      return;
+    }
 
-    const newDocument: DocumentItem = {
-      id: Date.now(),
-      title: newDocumentTitle,
-    };
+    setLoading(true);
 
-    setDocuments([newDocument, ...documents]);
+    const fileName = `${Date.now()}-${file.name}`;
+    console.log("Début upload fichier :", fileName);
+
+    const { error: uploadError, data: uploadData } = await supabase.storage
+      .from("documents")
+      .upload(fileName, file);
+
+    console.log("Résultat upload storage :", { uploadError, uploadData });
+
+    if (uploadError) {
+      alert(uploadError.message);
+      setLoading(false);
+      return;
+    }
+
+    const { error: insertError, data: insertData } = await supabase
+      .from("documents")
+      .insert({
+        title,
+        file_path: fileName,
+      })
+      .select();
+
+    console.log("Résultat insert table :", { insertError, insertData });
+
+    if (insertError) {
+      alert(insertError.message);
+      setLoading(false);
+      return;
+    }
+
     setTitle("");
-    setFileName("");
+    setFile(null);
+    await loadDocuments();
+    setLoading(false);
   }
 
-  function handleDeleteDocument(id: number) {
-    setDocuments(documents.filter((doc) => doc.id !== id));
+  async function handleDeleteDocument(id: string, filePath: string) {
+    console.log("Suppression document :", { id, filePath });
+
+    const { error: storageError, data: storageData } = await supabase.storage
+      .from("documents")
+      .remove([filePath]);
+
+    console.log("Résultat suppression storage :", { storageError, storageData });
+
+    if (storageError) {
+      alert(storageError.message);
+      return;
+    }
+
+    const { error: dbError, data: dbData } = await supabase
+      .from("documents")
+      .delete()
+      .eq("id", id)
+      .select();
+
+    console.log("Résultat suppression table :", { dbError, dbData });
+
+    if (dbError) {
+      alert(dbError.message);
+      return;
+    }
+
+    await loadDocuments();
   }
 
   return (
@@ -77,16 +153,17 @@ export default function UploadPage() {
             </label>
             <input
               type="file"
-              onChange={(e) => setFileName(e.target.files?.[0]?.name || "")}
+              onChange={(e) => setFile(e.target.files?.[0] || null)}
               className="w-full border border-slate-300 rounded-2xl px-4 py-3 bg-white"
             />
           </div>
 
           <button
             onClick={handleAddDocument}
-            className="bg-slate-900 text-white px-6 py-3 rounded-2xl font-medium hover:bg-slate-800"
+            disabled={loading}
+            className="bg-slate-900 text-white px-6 py-3 rounded-2xl font-medium hover:bg-slate-800 disabled:opacity-50"
           >
-            Envoyer le document
+            {loading ? "Envoi..." : "Envoyer le document"}
           </button>
         </div>
 
@@ -101,10 +178,13 @@ export default function UploadPage() {
                 key={doc.id}
                 className="border border-slate-200 rounded-2xl px-4 py-4 bg-slate-50 flex items-center justify-between gap-4"
               >
-                <span className="text-slate-800">{doc.title}</span>
+                <div>
+                  <p className="text-slate-800 font-medium">{doc.title}</p>
+                  <p className="text-sm text-slate-500">{doc.file_path}</p>
+                </div>
 
                 <button
-                  onClick={() => handleDeleteDocument(doc.id)}
+                  onClick={() => handleDeleteDocument(doc.id, doc.file_path)}
                   className="shrink-0 border border-red-300 text-red-600 px-4 py-2 rounded-xl hover:bg-red-50"
                 >
                   Supprimer
